@@ -328,30 +328,6 @@ class OrganizationProfileForm(FlaskForm):
                 raise ValidationError('This organization slug is already taken.')
 
 
-class SubscriptionPlanForm(FlaskForm):
-    """Form for platform admins to create/edit subscription plans."""
-    name = StringField('Plan Name', validators=[DataRequired(), Length(3, 60)])
-    description = TextAreaField('Description', validators=[Optional()])
-    price_amount = DecimalField('Price', validators=[DataRequired(), NumberRange(min=0)])
-    price_currency = SelectField('Currency', choices=[
-        ('USD', 'USD'), ('EUR', 'EUR'), ('GBP', 'GBP'), ('INR', 'INR')
-    ], default='USD', validators=[DataRequired()])
-    billing_period = SelectField('Billing Period', choices=[
-        ('month', 'Monthly'), ('year', 'Yearly')
-    ], default='month', validators=[DataRequired()])
-    
-    max_farms = IntegerField('Max Farms', validators=[DataRequired(), NumberRange(min=1)])
-    max_animals = IntegerField('Max Animals', validators=[DataRequired(), NumberRange(min=1)])
-    max_staff = IntegerField('Max Staff', validators=[DataRequired(), NumberRange(min=1)])
-    storage_limit_gb = IntegerField('Storage Limit (GB)', validators=[DataRequired(), NumberRange(min=1)])
-    
-    features = TextAreaField('Features (comma-separated)', validators=[Optional()])
-    is_active = BooleanField('Active', default=True)
-    is_popular = BooleanField('Mark as Popular', default=False)
-    
-    submit = SubmitField('Save Plan')
-
-
 # =============================================================================
 # MILKING MODULE FORMS
 # =============================================================================

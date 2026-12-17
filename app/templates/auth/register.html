@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Start Your Free Trial - FarmIt{% endblock %}
+{% block title %}Create Organization - FarmIt{% endblock %}
 {% block fullpage %}
 <div class="login-page">
     <div class="card login-card p-4" style="width: 100%; max-width: 600px;">
         <div class="text-center mb-4">
             <h2 class="text-success"><i class="bi bi-flower1"></i> FarmIt</h2>
-            <h4 class="mb-2">Start Your 14-Day Free Trial</h4>
-            <p class="text-muted">Create your farm management organization</p>
+            <h4 class="mb-2">Create Your Farm Organization</h4>
+            <p class="text-muted">Set up your farm management account</p>
         </div>
         
         <form method="POST" novalidate>
@@ -101,18 +101,6 @@
                 {% endfor %}
             </div>
             
-            <!-- Trial Info -->
-            <div class="alert alert-info mb-4">
-                <i class="bi bi-info-circle"></i> <strong>Your Trial Includes:</strong>
-                <ul class="mb-0 mt-2">
-                    <li>14 days free access</li>
-                    <li>Up to 50 animals</li>
-                    <li>1 farm</li>
-                    <li>Invite up to 3 team members</li>
-                    <li>All core features unlocked</li>
-                </ul>
-            </div>
-            
             {{ form.submit(class="btn btn-success btn-lg w-100") }}
         </form>
         
@@ -122,8 +110,7 @@
         </p>
         
         <p class="text-center text-muted small mt-3">
-            By signing up, you agree to our Terms of Service and Privacy Policy.<br>
-            No credit card required for trial.
+            By signing up, you agree to our Terms of Service and Privacy Policy.
         </p>
     </div>
 </div>

@@ -55,47 +55,21 @@
                 </div>
             </div>
 
-            <!-- Subscription Details -->
+            <!-- Usage Summary -->
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-credit-card"></i> Subscription Details</h5>
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Usage Summary</h5>
                 </div>
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-md-6">
-                            <p><strong>Status:</strong> 
-                                <span class="badge bg-{{ 'success' if organization.subscription_status == 'ACTIVE' else 'warning' }}">
-                                    {{ organization.subscription_status }}
-                                </span>
-                            </p>
-                            <p><strong>Current Plan:</strong> {{ organization.current_plan or 'Trial' }}</p>
-                            {% if organization.trial_ends_at %}
-                            <p><strong>Trial Ends:</strong> {{ organization.trial_ends_at.strftime('%B %d, %Y') }}</p>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-6">
-                            {% if organization.subscription_start_date %}
-                            <p><strong>Started:</strong> {{ organization.subscription_start_date.strftime('%B %d, %Y') }}</p>
-                            {% endif %}
-                            {% if organization.subscription_end_date %}
-                            <p><strong>Ends:</strong> {{ organization.subscription_end_date.strftime('%B %d, %Y') }}</p>
-                            {% endif %}
-                            <p><strong>Auto Renew:</strong> {{ 'Yes' if organization.auto_renew else 'No' }}</p>
-                        </div>
-                    </div>
-                    
-                    <hr>
-                    
-                    <h6>Resource Limits</h6>
-                    <div class="row">
                         <div class="col-md-4">
-                            <p><strong>Farms:</strong> {{ usage.farms }} / {{ organization.max_farms }}</p>
+                            <p><strong>Farms:</strong> {{ usage.farms }} / {{ organization.farm_limit }}</p>
                         </div>
                         <div class="col-md-4">
-                            <p><strong>Animals:</strong> {{ usage.animals }} / {{ organization.max_animals }}</p>
+                            <p><strong>Animals:</strong> {{ usage.animals }}</p>
                         </div>
                         <div class="col-md-4">
-                            <p><strong>Staff:</strong> {{ usage.staff }} / {{ organization.max_staff }}</p>
+                            <p><strong>Staff:</strong> {{ usage.staff }}</p>
                         </div>
                     </div>
                 </div>
@@ -202,13 +176,6 @@
                                 <i class="bi bi-play-circle"></i> Activate Organization
                             </button>
                         </form>
-                        <form method="POST" action="{{ url_for('platform_admin.extend_trial', org_id=organization.id) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <input type="hidden" name="days" value="14">
-                            <button type="submit" class="btn btn-outline-info w-100">
-                                <i class="bi bi-clock-history"></i> Extend Trial (+14 days)
-                            </button>
-                        </form>
                     </div>
                 </div>
             </div>
@@ -224,12 +191,6 @@
                             <small class="text-muted">{{ organization.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
                             <p class="mb-0 small">Organization created</p>
                         </div>
-                        {% if organization.subscription_start_date %}
-                        <div class="list-group-item px-0">
-                            <small class="text-muted">{{ organization.subscription_start_date.strftime('%Y-%m-%d %H:%M') }}</small>
-                            <p class="mb-0 small">Subscription started</p>
-                        </div>
-                        {% endif %}
                     </div>
                 </div>
             </div>
