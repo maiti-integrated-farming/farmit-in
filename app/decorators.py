@@ -4,7 +4,7 @@ from flask_login import current_user
 
 
 def organization_required(f):
-    """Ensure user belongs to an organization with active subscription."""
+    """Ensure user belongs to an active organization."""
     @wraps(f)
     def decorated(*args, **kwargs):
         if not current_user.is_authenticated:
@@ -19,10 +19,10 @@ def organization_required(f):
             flash('You are not associated with any organization.', 'danger')
             return redirect(url_for('auth.logout'))
         
-        # Check if organization subscription is active
+        # Check if organization is active
         org = current_user.organization
-        if not org or not org.is_subscription_active():
-            flash('Your organization subscription has expired. Please contact your organization owner.', 'warning')
+        if not org or not org.is_active:
+            flash('Your organization is currently inactive. Please contact your organization owner.', 'warning')
             return redirect(url_for('auth.logout'))
         
         return f(*args, **kwargs)
@@ -44,14 +44,14 @@ def farm_required(f):
                 return redirect(url_for('main.select_farm'))
             return f(*args, **kwargs)
         
-        # Check organization membership and subscription
+        # Check organization membership and active status
         if not current_user.organization_id:
             flash('You are not associated with any organization.', 'danger')
             return redirect(url_for('auth.logout'))
         
         org = current_user.organization
-        if not org or not org.is_subscription_active():
-            flash('Your organization subscription has expired or is inactive.', 'warning')
+        if not org or not org.is_active:
+            flash('Your organization is inactive.', 'warning')
             return redirect(url_for('auth.logout'))
         
         # Check farm selection and access
@@ -88,8 +88,8 @@ def permission_required(codename):
                 return redirect(url_for('auth.logout'))
             
             org = current_user.organization
-            if not org or not org.is_subscription_active():
-                flash('Your organization subscription is not active.', 'warning')
+            if not org or not org.is_active:
+                flash('Your organization is inactive.', 'warning')
                 return redirect(url_for('auth.logout'))
             
             # Check farm selection
@@ -134,8 +134,8 @@ def role_required(*role_codes):
                 return redirect(url_for('auth.logout'))
             
             org = current_user.organization
-            if not org or not org.is_subscription_active():
-                flash('Your organization subscription is not active.', 'warning')
+            if not org or not org.is_active:
+                flash('Your organization is inactive.', 'warning')
                 return redirect(url_for('auth.logout'))
             
             # Check farm selection

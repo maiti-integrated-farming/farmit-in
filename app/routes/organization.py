@@ -3,8 +3,7 @@ import secrets
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from app.models import (
-    db, Organization, User, UserInvitation, Farm, StaffMembership, 
-    Role, Subscription, SubscriptionPlan
+    db, Organization, User, UserInvitation, Farm, StaffMembership, Role
 )
 from app.forms import InviteUserForm
 from sqlalchemy import func
@@ -46,26 +45,11 @@ def settings():
         Animal.status.in_(['ACTIVE', 'PREGNANT', 'SICK', 'QUARANTINE'])
     ).scalar() or 0
     
-    # Get current subscription
-    current_subscription = Subscription.query.filter_by(
-        organization_id=org.id,
-        status='ACTIVE'
-    ).order_by(Subscription.ends_at.desc()).first()
-    
-    # Calculate days remaining
-    days_remaining = None
-    if org.subscription_status == 'TRIAL' and org.trial_ends_at:
-        days_remaining = (org.trial_ends_at - datetime.utcnow()).days
-    elif org.subscription_ends_at:
-        days_remaining = (org.subscription_ends_at - datetime.utcnow()).days
-    
     return render_template('organization/settings.html',
                          organization=org,
                          total_farms=total_farms,
                          total_members=total_members,
-                         total_animals=total_animals,
-                         current_subscription=current_subscription,
-                         days_remaining=days_remaining)
+                         total_animals=total_animals)
 
 
 @organization_bp.route('/settings/profile', methods=['GET', 'POST'])
@@ -135,11 +119,6 @@ def invite_user():
     if not org:
         flash('Organization not found.', 'danger')
         return redirect(url_for('main.dashboard'))
-    
-    # Check if organization can add more staff
-    if not org.can_add_staff():
-        flash('You have reached the maximum number of staff members for your plan. Please upgrade.', 'warning')
-        return redirect(url_for('organization.members'))
     
     form = InviteUserForm()
     
@@ -234,77 +213,3 @@ def deactivate_member(user_id):
     
     flash(f'User {user.full_name} has been deactivated.', 'success')
     return redirect(url_for('organization.members'))
-
-
-@organization_bp.route('/subscription')
-@login_required
-@organization_owner_required
-def subscription():
-    """View subscription details and upgrade options."""
-    org = current_user.organization
-    if not org:
-        flash('Organization not found.', 'danger')
-        return redirect(url_for('main.dashboard'))
-    
-    # Get all available plans
-    available_plans = SubscriptionPlan.query.filter_by(is_active=True).order_by(SubscriptionPlan.sort_order).all()
-    
-    # Get current plan
-    current_plan = None
-    if org.current_plan:
-        current_plan = SubscriptionPlan.query.filter_by(name=org.current_plan).first()
-    
-    # Calculate days remaining
-    days_remaining = None
-    if org.subscription_status == 'TRIAL' and org.trial_ends_at:
-        days_remaining = (org.trial_ends_at - datetime.utcnow()).days
-    elif org.subscription_end_date:
-        days_remaining = (org.subscription_end_date - datetime.utcnow()).days
-    
-    return render_template('organization/subscription.html',
-                         organization=org,
-                         available_plans=available_plans,
-                         current_plan=current_plan,
-                         days_remaining=days_remaining)
-
-
-@organization_bp.route('/subscription/upgrade/<int:plan_id>', methods=['POST'])
-@login_required
-@organization_owner_required
-def upgrade_plan(plan_id):
-    """Upgrade to a new subscription plan."""
-    org = current_user.organization
-    plan = SubscriptionPlan.query.get_or_404(plan_id)
-    
-    if not org:
-        flash('Organization not found.', 'danger')
-        return redirect(url_for('main.dashboard'))
-    
-    # Update organization with new plan limits
-    org.current_plan = plan.name
-    org.subscription_status = 'ACTIVE'
-    org.subscription_start_date = datetime.utcnow()
-    org.subscription_end_date = datetime.utcnow() + timedelta(days=365 if plan.billing_period == 'year' else 30)
-    org.max_farms = plan.max_farms
-    org.max_animals = plan.max_animals
-    org.max_staff = plan.max_staff
-    org.storage_limit_gb = plan.storage_limit_gb
-    org.auto_renew = True
-    org.updated_at = datetime.utcnow()
-    
-    # Create subscription record
-    subscription = Subscription(
-        organization_id=org.id,
-        plan_id=plan.id,
-        status='ACTIVE',
-        starts_at=org.subscription_start_date,
-        ends_at=org.subscription_end_date,
-        amount=plan.price_amount,
-        currency=plan.price_currency,
-        billing_cycle='YEARLY' if plan.billing_period == 'year' else 'MONTHLY'
-    )
-    db.session.add(subscription)
-    db.session.commit()
-    
-    flash(f'Successfully upgraded to {plan.name}!', 'success')
-    return redirect(url_for('organization.subscription'))

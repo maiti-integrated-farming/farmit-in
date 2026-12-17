@@ -27,22 +27,18 @@
         <div class="col-md-3 mb-3">
             <div class="card border-success">
                 <div class="card-body">
-                    <h6 class="text-muted">Total Revenue</h6>
-                    <h3 class="text-success">${{ metrics.total_revenue|round(2) }}</h3>
-                    <small class="text-success">
-                        <i class="bi bi-arrow-up"></i> +{{ metrics.revenue_growth }}% vs last period
-                    </small>
+                    <h6 class="text-muted">Total Organizations</h6>
+                    <h3 class="text-success">{{ metrics.total_organizations }}</h3>
+                    <small class="text-muted">All registered organizations</small>
                 </div>
             </div>
         </div>
         <div class="col-md-3 mb-3">
             <div class="card border-primary">
                 <div class="card-body">
-                    <h6 class="text-muted">New Organizations</h6>
+                    <h6 class="text-muted">New Organizations (30d)</h6>
                     <h3 class="text-primary">{{ metrics.new_organizations }}</h3>
-                    <small class="text-success">
-                        <i class="bi bi-arrow-up"></i> +{{ metrics.org_growth }}% vs last period
-                    </small>
+                    <small class="text-muted">Last 30 days</small>
                 </div>
             </div>
         </div>
@@ -51,117 +47,63 @@
                 <div class="card-body">
                     <h6 class="text-muted">Active Users</h6>
                     <h3 class="text-info">{{ metrics.active_users }}</h3>
-                    <small class="text-success">
-                        <i class="bi bi-arrow-up"></i> +{{ metrics.user_growth }}% vs last period
-                    </small>
+                    <small class="text-muted">Across all organizations</small>
                 </div>
             </div>
         </div>
         <div class="col-md-3 mb-3">
             <div class="card border-warning">
                 <div class="card-body">
-                    <h6 class="text-muted">Churn Rate</h6>
-                    <h3 class="text-warning">{{ metrics.churn_rate }}%</h3>
-                    <small class="text-{{ 'success' if metrics.churn_trend < 0 else 'danger' }}">
-                        <i class="bi bi-arrow-{{ 'down' if metrics.churn_trend < 0 else 'up' }}"></i> 
-                        {{ metrics.churn_trend|abs }}% vs last period
-                    </small>
+                    <h6 class="text-muted">Active Animals</h6>
+                    <h3 class="text-warning">{{ metrics.total_animals }}</h3>
+                    <small class="text-muted">Across {{ metrics.total_farms }} farms</small>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Charts Row 1 -->
+    <!-- User Growth Chart -->
     <div class="row mb-4">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Revenue Trend</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="revenueChart" height="80"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Revenue by Plan</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="revenuePieChart"></canvas>
-                    <div class="mt-3">
-                        {% for item in metrics.revenue_by_plan %}
-                        <div class="d-flex justify-content-between mb-2">
-                            <span>{{ item.plan_name }}</span>
-                            <strong>${{ item.revenue|round(2) }}</strong>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Charts Row 2 -->
-    <div class="row mb-4">
-        <div class="col-md-6">
+        <div class="col-md-12">
             <div class="card">
                 <div class="card-header">
                     <h5 class="mb-0"><i class="bi bi-people"></i> User Growth</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="userGrowthChart" height="100"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-building"></i> Organization Growth</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="orgGrowthChart" height="100"></canvas>
+                    <canvas id="userGrowthChart" height="80"></canvas>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Conversion Funnel -->
+    <!-- Onboarding Funnel -->
     <div class="row mb-4">
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-funnel"></i> Conversion Funnel</h5>
+                    <h5 class="mb-0"><i class="bi bi-funnel"></i> Onboarding Funnel</h5>
                 </div>
                 <div class="card-body">
                     <div class="row text-center">
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div class="funnel-stage">
                                 <h3>{{ funnel.signups }}</h3>
                                 <p class="text-muted">Sign Ups</p>
                                 <small class="text-success">100%</small>
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div class="funnel-stage">
                                 <h3>{{ funnel.activated }}</h3>
-                                <p class="text-muted">Activated Trial</p>
-                                <small class="text-info">{{ (funnel.activated / funnel.signups * 100)|round(1) }}%</small>
+                                <p class="text-muted">Setup Completed</p>
+                                <small class="text-info">{{ ((funnel.activated / funnel.signups * 100)|round(1)) if funnel.signups else 0 }}%</small>
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div class="funnel-stage">
-                                <h3>{{ funnel.converted }}</h3>
-                                <p class="text-muted">Converted to Paid</p>
-                                <small class="text-warning">{{ (funnel.converted / funnel.signups * 100)|round(1) }}%</small>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="funnel-stage">
-                                <h3>{{ funnel.retained }}</h3>
-                                <p class="text-muted">Retained (3+ months)</p>
-                                <small class="text-success">{{ (funnel.retained / funnel.signups * 100)|round(1) }}%</small>
+                                <h3>{{ funnel.active }}</h3>
+                                <p class="text-muted">Active Organizations</p>
+                                <small class="text-success">{{ ((funnel.active / funnel.signups * 100)|round(1)) if funnel.signups else 0 }}%</small>
                             </div>
                         </div>
                     </div>
@@ -183,7 +125,7 @@
                             <thead>
                                 <tr>
                                     <th>Organization</th>
-                                    <th>Plan</th>
+                                    <th>Status</th>
                                     <th>Animals</th>
                                     <th>Users</th>
                                 </tr>
@@ -196,7 +138,7 @@
                                             {{ org.name }}
                                         </a>
                                     </td>
-                                    <td><span class="badge bg-primary">{{ org.current_plan }}</span></td>
+                                    <td><span class="badge bg-{{ 'success' if org.status == 'Active' else 'danger' }}">{{ org.status }}</span></td>
                                     <td>{{ org.animal_count }}</td>
                                     <td>{{ org.user_count }}</td>
                                 </tr>
@@ -211,7 +153,7 @@
         <div class="col-md-6 mb-4">
             <div class="card">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> At-Risk Organizations</h5>
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Inactive Organizations</h5>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -220,12 +162,11 @@
                                 <tr>
                                     <th>Organization</th>
                                     <th>Status</th>
-                                    <th>Last Active</th>
-                                    <th>Risk</th>
+                                    <th>Created</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for org in at_risk_organizations %}
+                                {% for org in inactive_organizations %}
                                 <tr>
                                     <td>
                                         <a href="{{ url_for('platform_admin.organization_detail', org_id=org.id) }}">
@@ -233,14 +174,9 @@
                                         </a>
                                     </td>
                                     <td>
-                                        <span class="badge bg-{{ 'warning' if org.subscription_status == 'TRIAL' else 'danger' }}">
-                                            {{ org.subscription_status }}
-                                        </span>
+                                        <span class="badge bg-danger">Inactive</span>
                                     </td>
-                                    <td>{{ org.last_active_date.strftime('%Y-%m-%d') if org.last_active_date else 'N/A' }}</td>
-                                    <td>
-                                        <span class="badge bg-danger">High</span>
-                                    </td>
+                                    <td>{{ org.created_at.strftime('%Y-%m-%d') }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -264,24 +200,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-// Placeholder chart initialization - would be populated with real data from backend
 document.addEventListener('DOMContentLoaded', function() {
-    // Revenue Chart
-    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
-    new Chart(revenueCtx, {
-        type: 'line',
-        data: {
-            labels: {{ chart_data.revenue_labels|tojson }},
-            datasets: [{
-                label: 'Revenue',
-                data: {{ chart_data.revenue_data|tojson }},
-                borderColor: 'rgb(75, 192, 192)',
-                tension: 0.1
-            }]
-        }
-    });
-    
-    // User Growth Chart
     const userCtx = document.getElementById('userGrowthChart').getContext('2d');
     new Chart(userCtx, {
         type: 'bar',

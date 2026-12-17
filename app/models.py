@@ -13,87 +13,6 @@ MAX_FARMS_PER_ORGANIZATION = 5
 # TENANT / ACCESS
 # ---------------------------------------------------------------------------
 
-class SubscriptionPlan(db.Model):
-    __tablename__ = 'subscription_plans'
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(80), nullable=False, unique=True)
-    slug = db.Column(db.String(60), nullable=False, unique=True)
-    description = db.Column(db.Text)
-
-    # Pricing — price_amount/price_currency/billing_period used by routes & templates
-    price_amount = db.Column(db.Numeric(10, 2), default=0)       # canonical price field
-    price_currency = db.Column(db.String(3), default='USD')       # e.g. USD, EUR
-    billing_period = db.Column(db.String(10), default='month')    # 'month' or 'year'
-    # Keep legacy columns for backwards compat with seed data
-    price_monthly = db.Column(db.Numeric(10, 2), default=0)
-    price_yearly = db.Column(db.Numeric(10, 2), default=0)
-    currency = db.Column(db.String(3), default='USD')
-
-    # Limits
-    max_farms = db.Column(db.Integer, default=1)
-    max_animals = db.Column(db.Integer, default=50)
-    max_staff = db.Column(db.Integer, default=3)
-    max_storage_mb = db.Column(db.Integer, default=500)
-    storage_limit_gb = db.Column(db.Integer, default=1)           # storage in GB for display
-
-    # Features
-    features_json = db.Column(db.JSON)                            # feature flags as JSON dict
-    features = db.Column(db.Text)                                  # comma-separated feature list for display
-
-    # Marketing / status
-    is_active = db.Column(db.Boolean, default=True)
-    is_popular = db.Column(db.Boolean, default=False)
-    trial_days = db.Column(db.Integer, default=14)
-    sort_order = db.Column(db.Integer, default=0)
-
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    organizations = db.relationship('Organization', backref='plan', lazy='dynamic')
-
-    def __repr__(self):
-        return f'<SubscriptionPlan {self.name}>'
-
-
-class Subscription(db.Model):
-    __tablename__ = 'subscriptions'
-    id = db.Column(db.Integer, primary_key=True)
-    organization_id = db.Column(db.Integer, db.ForeignKey('organizations.id'), nullable=False)
-    plan_id = db.Column(db.Integer, db.ForeignKey('subscription_plans.id'), nullable=False)
-    
-    # Billing cycle
-    billing_cycle = db.Column(db.String(20))  # MONTHLY, YEARLY
-    amount = db.Column(db.Numeric(10, 2))
-    currency = db.Column(db.String(3), default='USD')
-    
-    # Dates
-    starts_at = db.Column(db.DateTime, nullable=False)
-    ends_at = db.Column(db.DateTime, nullable=False)
-    
-    # Payment tracking
-    status = db.Column(db.String(20), default='PENDING')  # PENDING, ACTIVE, EXPIRED, CANCELLED
-    payment_method = db.Column(db.String(40))  # CARD, BANK_TRANSFER, PAYPAL, etc.
-    payment_reference = db.Column(db.String(120))
-    last_payment_date = db.Column(db.DateTime)
-    next_payment_date = db.Column(db.DateTime)
-    
-    # Auto-renewal
-    auto_renew = db.Column(db.Boolean, default=True)
-    cancelled_at = db.Column(db.DateTime)
-    cancellation_reason = db.Column(db.Text)
-    
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    plan = db.relationship('SubscriptionPlan', backref='subscriptions')
-    
-    def is_active(self):
-        """Check if subscription is currently active."""
-        return self.status == 'ACTIVE' and datetime.utcnow() < self.ends_at
-    
-    def __repr__(self):
-        return f'<Subscription org={self.organization_id} plan={self.plan_id}>'
-
 
 class Organization(db.Model):
     __tablename__ = 'organizations'
@@ -111,24 +30,6 @@ class Organization(db.Model):
     country = db.Column(db.String(60))
     timezone = db.Column(db.String(60), default='UTC')
 
-    # Subscription and billing
-    subscription_plan_id = db.Column(db.Integer, db.ForeignKey('subscription_plans.id'))
-    current_plan = db.Column(db.String(80))                  # plan name string for quick display
-    subscription_status = db.Column(db.String(20), default='TRIAL')
-    trial_ends_at = db.Column(db.DateTime)
-    subscription_starts_at = db.Column(db.DateTime)
-    subscription_ends_at = db.Column(db.DateTime)
-    # Aliases used by routes (subscription_start_date / subscription_end_date)
-    subscription_start_date = db.Column(db.DateTime)
-    subscription_end_date = db.Column(db.DateTime)
-    auto_renew = db.Column(db.Boolean, default=True)
-
-    # Limits
-    max_farms = db.Column(db.Integer, default=1)
-    max_animals = db.Column(db.Integer, default=50)
-    max_staff = db.Column(db.Integer, default=3)
-    storage_limit_gb = db.Column(db.Integer, default=1)
-    
     # Status and metadata
     is_active = db.Column(db.Boolean, default=True)
     setup_completed = db.Column(db.Boolean, default=False)
@@ -138,23 +39,12 @@ class Organization(db.Model):
     # Relationships
     owner = db.relationship('User', foreign_keys=[owner_id], backref='owned_organization')
     farms = db.relationship('Farm', backref='organization', lazy='dynamic')
-    subscriptions = db.relationship('Subscription', backref='organization', lazy='dynamic')
 
     @property
     def users(self):
         """Alias for 'members' backref — templates use organization.users."""
         return self.members
 
-    def is_subscription_active(self):
-        """Check if organization has an active subscription or trial."""
-        if self.subscription_status in ['ACTIVE', 'TRIAL']:
-            if self.subscription_status == 'TRIAL' and self.trial_ends_at:
-                return datetime.utcnow() < self.trial_ends_at
-            elif self.subscription_status == 'ACTIVE' and self.subscription_ends_at:
-                return datetime.utcnow() < self.subscription_ends_at
-            return True
-        return False
-    
     def can_add_farm(self):
         """Check the platform-wide farm creation limit for this organization."""
         return self.farms.count() < MAX_FARMS_PER_ORGANIZATION
@@ -162,33 +52,6 @@ class Organization(db.Model):
     @property
     def farm_limit(self):
         return MAX_FARMS_PER_ORGANIZATION
-    
-    def can_add_animal(self):
-        """Check if organization can add more animals."""
-        from sqlalchemy import func
-        total_animals = db.session.query(func.count(Animal.id)).join(Farm).filter(
-            Farm.organization_id == self.id,
-            Animal.status.in_(['ACTIVE', 'PREGNANT', 'SICK', 'QUARANTINE'])
-        ).scalar() or 0
-        return total_animals < self.max_animals
-    
-    def can_add_staff(self, user_id=None):
-        """Check the unique staff limit, without charging for additional farm assignments."""
-        if user_id is not None:
-            existing_staff = db.session.query(StaffMembership.id).join(Farm).filter(
-                Farm.organization_id == self.id,
-                StaffMembership.user_id == user_id,
-                StaffMembership.is_active == True,
-            ).first()
-            if existing_staff:
-                return True
-
-        total_staff = db.session.query(func.count(func.distinct(StaffMembership.user_id))).join(Farm).filter(
-            Farm.organization_id == self.id,
-            StaffMembership.is_active == True,
-            StaffMembership.user_id != self.owner_id,
-        ).scalar() or 0
-        return total_staff < self.max_staff
 
     def __repr__(self):
         return f'<Organization {self.name}>'

@@ -6,7 +6,7 @@ from app import _sync_organization_owner_flags
 from app.routes.animals import _government_tag_previews, _government_tag_prefix, _next_government_tag
 from app.models import (
     Animal, AnimalFeedAssignment, AnimalFeedConsumption, Breed, Farm, Feed, Organization, Role,
-    CommonMedicine, Species, StaffMembership, SubscriptionPlan, User, UserInvitation, db,
+    CommonMedicine, Species, StaffMembership, User, UserInvitation, db,
 )
 from app.routes.health import _medicine_similarity
 
@@ -22,17 +22,14 @@ def test_health_dropdown_choices(app):
 
 def test_animal_can_be_created_with_multiple_feed_assignments(app, client):
     with app.app_context():
-        plan = SubscriptionPlan(name='Animal Feed Test', slug='animal-feed-test', trial_days=14)
         owner = User(username='animalfeedowner', email='animalfeedowner@example.com',
                      first_name='Animal', last_name='Feed', is_organization_owner=True,
                      is_organization_admin=True)
         owner.set_password('password123')
-        db.session.add_all([plan, owner])
+        db.session.add(owner)
         db.session.flush()
         organization = Organization(
             name='Animal Feed Farm', slug='animal-feed-farm', owner_id=owner.id,
-            subscription_plan_id=plan.id, subscription_status='TRIAL',
-            trial_ends_at=datetime.utcnow() + timedelta(days=14),
         )
         owner.organization = organization
         farm = Farm(organization=organization, name='Main Farm', code='AF-1')
@@ -180,13 +177,11 @@ def test_role_specific_logins_enforce_owner_admin_hierarchy(app, client):
 
 def test_recorded_organization_owner_is_promoted_from_legacy_flags(app):
     with app.app_context():
-        plan = SubscriptionPlan(name='Owner Sync Test', slug='owner-sync-test', trial_days=14)
         user = User(username='legacyowner', email='legacyowner@example.com')
         user.set_password('password123')
-        db.session.add_all([plan, user])
+        db.session.add(user)
         db.session.flush()
-        organization = Organization(name='Legacy Farm', slug='legacy-farm', owner_id=user.id,
-                                    subscription_plan_id=plan.id, subscription_status='TRIAL')
+        organization = Organization(name='Legacy Farm', slug='legacy-farm', owner_id=user.id)
         db.session.add(organization)
         db.session.commit()
 
@@ -198,14 +193,12 @@ def test_recorded_organization_owner_is_promoted_from_legacy_flags(app):
 
 def test_invited_administrator_receives_admin_account(app, client):
     with app.app_context():
-        plan = SubscriptionPlan(name='Invitation Test', slug='invitation-test', trial_days=14)
         owner = User(username='inviteowner', email='inviteowner@example.com', is_organization_owner=True,
                      is_organization_admin=True)
         owner.set_password('password123')
-        db.session.add_all([plan, owner])
+        db.session.add(owner)
         db.session.flush()
-        organization = Organization(name='Invitation Farm', slug='invitation-farm', owner_id=owner.id,
-                                    subscription_plan_id=plan.id, subscription_status='TRIAL')
+        organization = Organization(name='Invitation Farm', slug='invitation-farm', owner_id=owner.id)
         db.session.add(organization)
         db.session.flush()
         owner.organization_id = organization.id
@@ -238,7 +231,6 @@ def test_invited_administrator_receives_admin_account(app, client):
 
 def test_staff_can_register_and_wait_for_owner_assignment(app, client):
     with app.app_context():
-        plan = SubscriptionPlan(name='Staff Signup Test', slug='staff-signup-test', trial_days=14)
         owner = User(
             username='staffsignupowner',
             email='staffsignupowner@example.com',
@@ -246,15 +238,12 @@ def test_staff_can_register_and_wait_for_owner_assignment(app, client):
             is_organization_admin=True,
         )
         owner.set_password('password123')
-        db.session.add_all([plan, owner])
+        db.session.add(owner)
         db.session.flush()
         organization = Organization(
             name='Staff Signup Farm',
             slug='staff-signup-farm',
             owner_id=owner.id,
-            subscription_plan_id=plan.id,
-            subscription_status='TRIAL',
-            trial_ends_at=datetime.utcnow() + timedelta(days=14),
         )
         db.session.add(organization)
         db.session.flush()
@@ -327,7 +316,6 @@ def test_staff_can_register_and_wait_for_owner_assignment(app, client):
 
 def test_owner_can_create_farms_up_to_five(app, client):
     with app.app_context():
-        plan = SubscriptionPlan(name='Farm Cap Test', slug='farm-cap-test', trial_days=14)
         owner = User(
             username='farmowner',
             email='farmowner@example.com',
@@ -335,14 +323,12 @@ def test_owner_can_create_farms_up_to_five(app, client):
             is_organization_admin=True,
         )
         owner.set_password('password123')
-        db.session.add_all([plan, owner])
+        db.session.add(owner)
         db.session.flush()
         organization = Organization(
             name='Multi Farm Org',
             slug='multi-farm-org',
             owner_id=owner.id,
-            subscription_plan_id=plan.id,
-            subscription_status='TRIAL',
             setup_completed=True,
         )
         db.session.add(organization)
@@ -385,7 +371,6 @@ def test_owner_can_create_farms_up_to_five(app, client):
 
 def test_staff_can_view_and_switch_between_assigned_farms(app, client):
     with app.app_context():
-        plan = SubscriptionPlan(name='Farm Switch Test', slug='farm-switch-test', trial_days=14)
         owner = User(
             username='switchowner',
             email='switchowner@example.com',
@@ -395,14 +380,12 @@ def test_staff_can_view_and_switch_between_assigned_farms(app, client):
         owner.set_password('password123')
         staff_user = User(username='switchstaff', email='switchstaff@example.com')
         staff_user.set_password('password123')
-        db.session.add_all([plan, owner, staff_user])
+        db.session.add_all([owner, staff_user])
         db.session.flush()
         organization = Organization(
             name='Switch Farm Org',
             slug='switch-farm-org',
             owner_id=owner.id,
-            subscription_plan_id=plan.id,
-            subscription_status='TRIAL',
         )
         db.session.add(organization)
         db.session.flush()
@@ -434,9 +417,8 @@ def test_staff_can_view_and_switch_between_assigned_farms(app, client):
         assert session_data['current_farm_id'] == second_farm_id
 
 
-def test_assigning_existing_staff_to_another_farm_does_not_use_another_staff_slot(app, client):
+def test_assigning_existing_staff_to_another_farm_succeeds(app, client):
     with app.app_context():
-        plan = SubscriptionPlan(name='Shared Staff Test', slug='shared-staff-test', trial_days=14)
         owner = User(
             username='sharedowner',
             email='sharedowner@example.com',
@@ -446,15 +428,12 @@ def test_assigning_existing_staff_to_another_farm_does_not_use_another_staff_slo
         owner.set_password('password123')
         staff_user = User(username='sharedstaff', email='sharedstaff@example.com')
         staff_user.set_password('password123')
-        db.session.add_all([plan, owner, staff_user])
+        db.session.add_all([owner, staff_user])
         db.session.flush()
         organization = Organization(
             name='Shared Staff Org',
             slug='shared-staff-org',
             owner_id=owner.id,
-            subscription_plan_id=plan.id,
-            subscription_status='TRIAL',
-            max_staff=1,
         )
         db.session.add(organization)
         db.session.flush()
@@ -503,16 +482,12 @@ def test_expected_routes_are_registered(app):
 
 def test_animal_feed_consumption_model_tracks_farm_and_quantity(app):
     with app.app_context():
-        plan = SubscriptionPlan(name='Test', slug='test', trial_days=14)
-        db.session.add(plan)
-        db.session.flush()
         owner = User(username='owner', email='owner@example.com', first_name='Farm', last_name='Owner',
                      is_organization_owner=True, is_organization_admin=True)
         owner.set_password('password123')
         db.session.add(owner)
         db.session.flush()
-        organization = Organization(name='Test Farm', slug='test-farm', owner_id=owner.id,
-                                    subscription_plan_id=plan.id, subscription_status='TRIAL')
+        organization = Organization(name='Test Farm', slug='test-farm', owner_id=owner.id)
         db.session.add(organization)
         db.session.flush()
         owner.organization_id = organization.id
@@ -535,3 +510,184 @@ def test_animal_feed_consumption_model_tracks_farm_and_quantity(app):
         assert record.farm_id == farm.id
         assert record.quantity == 3
         assert animal.calculate_daily_feed_requirement() == 9.0
+
+
+def test_subscription_routes_removed_and_dummy_owner_full_flow(app, client):
+    """Test dummy owner registration, login, onboarding, all core GET pages, and removed subscription routes."""
+    routes = {rule.rule for rule in app.url_map.iter_rules()}
+    assert '/organization/subscription' not in routes
+    assert '/platform-admin/subscription-plans' not in routes
+    assert 'subscription_plans' not in db.metadata.tables
+    assert 'subscriptions' not in db.metadata.tables
+
+    # Register dummy organization owner without any subscription plan or trial
+    reg_page = client.get('/register')
+    assert reg_page.status_code == 200
+    assert b'Trial' not in reg_page.data
+
+    reg_resp = client.post('/register', data={
+        'username': 'dummyowner',
+        'email': 'dummyowner@example.com',
+        'first_name': 'Dummy',
+        'last_name': 'Owner',
+        'password': 'password123',
+        'password2': 'password123',
+        'organization_name': 'Dummy Dairy Farm',
+        'organization_slug': 'dummy-dairy-farm',
+        'country': 'India',
+    }, follow_redirects=False)
+    assert reg_resp.status_code == 302
+    assert reg_resp.location.endswith('/onboarding/setup-wizard')
+
+    # Setup wizard and farm creation
+    assert client.get('/onboarding/setup-wizard').status_code == 200
+    assert client.get('/onboarding/setup/farm').status_code == 200
+    farm_resp = client.post('/onboarding/setup/farm', data={
+        'name': 'Dummy Main Farm',
+        'code': 'DMF-1',
+        'status': 'ACTIVE',
+    }, follow_redirects=False)
+    assert farm_resp.status_code == 302
+
+    # Logout and dummy login via /owner/login
+    client.get('/logout')
+    login_resp = client.post('/owner/login', data={
+        'username': 'dummyowner',
+        'password': 'password123',
+    }, follow_redirects=False)
+    assert login_resp.status_code == 302
+
+    # Select farm and visit dashboard + all core sections
+    assert client.get('/select-farm', follow_redirects=True).status_code == 200
+    for path in [
+        '/dashboard',
+        '/animals/',
+        '/animals/add',
+        '/animals/locations',
+        '/breeding/',
+        '/breeding/add',
+        '/milking/',
+        '/milking/record',
+        '/milking/reports',
+        '/health/vaccinations',
+        '/health/treatments',
+        '/health/common-medicines',
+        '/feed/',
+        '/feed/add',
+        '/commercial/expenses',
+        '/commercial/sales',
+        '/commercial/customers',
+        '/staff/',
+        '/staff/add',
+        '/admin/farm-settings',
+        '/admin/roles',
+        '/organization/settings',
+        '/organization/settings/profile',
+        '/organization/members',
+        '/organization/invite',
+    ]:
+        resp = client.get(path)
+        assert resp.status_code == 200, f'{path} returned {resp.status_code}'
+
+    assert client.get('/organization/subscription').status_code == 404
+
+
+def test_dummy_staff_and_platform_admin_logins(app, client):
+    """Test dummy staff and platform admin login flows and platform admin pages."""
+    with app.app_context():
+        padmin = User(
+            username='dummy_padmin',
+            email='dummy_padmin@example.com',
+            first_name='Platform',
+            last_name='Admin',
+            is_platform_admin=True,
+            is_active=True,
+        )
+        padmin.set_password('password123')
+        owner = User(
+            username='dummy_org_owner',
+            email='dummy_org_owner@example.com',
+            first_name='Dummy',
+            last_name='Owner',
+            is_organization_owner=True,
+            is_organization_admin=True,
+        )
+        owner.set_password('password123')
+        staff = User(
+            username='dummy_staff',
+            email='dummy_staff@example.com',
+            first_name='Dummy',
+            last_name='Staff',
+        )
+        staff.set_password('password123')
+        db.session.add_all([padmin, owner, staff])
+        db.session.flush()
+
+        org = Organization(name='Dummy Org', slug='dummy-org', owner_id=owner.id, setup_completed=True)
+        db.session.add(org)
+        db.session.flush()
+        owner.organization_id = org.id
+        staff.organization_id = org.id
+
+        farm = Farm(organization_id=org.id, name='Dummy Farm', code='DF-1')
+        db.session.add(farm)
+        db.session.flush()
+        staff_role = Role.query.filter_by(code='FARM_STAFF').one()
+        db.session.add(StaffMembership(
+            user_id=staff.id, farm_id=farm.id, role_id=staff_role.id,
+            joining_date=date.today(), is_active=True,
+        ))
+        db.session.commit()
+        org_id = org.id
+
+    # Dummy staff login
+    staff_login = client.post('/staff/login', data={
+        'username': 'dummy_staff',
+        'password': 'password123',
+    }, follow_redirects=False)
+    assert staff_login.status_code == 302
+    assert staff_login.location.endswith('/dashboard')
+    assert client.get('/dashboard').status_code == 200
+    client.get('/logout')
+
+    # Dummy platform admin login
+    pa_login = client.post('/login', data={
+        'username': 'dummy_padmin',
+        'password': 'password123',
+    }, follow_redirects=False)
+    assert pa_login.status_code == 302
+    assert pa_login.location.endswith('/platform-admin/dashboard')
+
+    for path in [
+        '/platform-admin/dashboard',
+        '/platform-admin/organizations',
+        f'/platform-admin/organizations/{org_id}',
+        '/platform-admin/users',
+        '/platform-admin/analytics',
+        '/platform-admin/system-health',
+    ]:
+        resp = client.get(path)
+        assert resp.status_code == 200, f'{path} returned {resp.status_code}'
+
+    assert client.get('/platform-admin/subscription-plans').status_code == 404
+
+    # Suspend organization and verify dummy staff cannot log in while inactive
+    client.post(f'/platform-admin/organizations/{org_id}/suspend', follow_redirects=False)
+    client.get('/logout')
+    blocked = client.post('/staff/login', data={
+        'username': 'dummy_staff',
+        'password': 'password123',
+    })
+    assert blocked.status_code == 200
+    assert b'inactive' in blocked.data.lower()
+
+    # Reactivate organization and verify dummy staff can log in again
+    client.post('/login', data={'username': 'dummy_padmin', 'password': 'password123'})
+    client.post(f'/platform-admin/organizations/{org_id}/activate', follow_redirects=False)
+    client.get('/logout')
+    restored = client.post('/staff/login', data={
+        'username': 'dummy_staff',
+        'password': 'password123',
+    }, follow_redirects=False)
+    assert restored.status_code == 302
+    assert restored.location.endswith('/dashboard')

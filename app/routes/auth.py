@@ -3,7 +3,7 @@ import secrets
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session
 from flask_login import login_user, logout_user, login_required, current_user
 from app.models import (
-    db, User, Organization, SubscriptionPlan, Farm, Location, 
+    db, User, Organization, Farm, Location, 
     Role, StaffMembership, UserInvitation
 )
 from app.forms import LoginForm, RegisterForm, StaffRegisterForm, InvitationAcceptForm
@@ -56,12 +56,12 @@ def _login(account_type):
                 flash('Invalid username or password for this login.', 'danger')
                 return render_template('auth/login.html', form=form, login_type=account_type)
 
-            # Check if user's organization has active subscription
+            # Check if user's organization is active
             if user.organization_id:
                 org = db.session.get(Organization, user.organization_id)
-                if not org or not org.is_subscription_active():
-                    flash('Your organization subscription has expired. Please contact your organization owner.', 'danger')
-                    return render_template('auth/login.html', form=form)
+                if not org or not org.is_active:
+                    flash('Your organization is inactive. Please contact your organization owner.', 'danger')
+                    return render_template('auth/login.html', form=form, login_type=account_type)
             
             login_user(user, remember=form.remember.data)
             user.last_login = datetime.utcnow()
@@ -112,11 +112,6 @@ def register():
     
     form = RegisterForm()
     if form.validate_on_submit():
-        # Get the default trial plan
-        trial_plan = SubscriptionPlan.query.filter_by(slug='trial').first()
-        if not trial_plan:
-            trial_plan = SubscriptionPlan.query.first()  # Fallback to any plan
-        
         # Create the user first (without organization)
         user = User(
             username=form.username.data,
@@ -133,19 +128,12 @@ def register():
         db.session.flush()  # Get user.id without committing
         
         # Create the organization with this user as owner
-        trial_ends = datetime.utcnow() + timedelta(days=trial_plan.trial_days if trial_plan else 14)
         organization = Organization(
             name=form.organization_name.data,
             slug=form.organization_slug.data,
             owner_id=user.id,
             business_email=form.email.data,
             country=form.country.data,
-            subscription_plan_id=trial_plan.id if trial_plan else None,
-            subscription_status='TRIAL',
-            trial_ends_at=trial_ends,
-            max_farms=trial_plan.max_farms if trial_plan else 1,
-            max_animals=trial_plan.max_animals if trial_plan else 50,
-            max_staff=trial_plan.max_staff if trial_plan else 3,
             is_active=True,
             setup_completed=False,
         )
@@ -157,7 +145,7 @@ def register():
         
         db.session.commit()
         
-        flash(f'Welcome to FarmIt! Your trial account has been created. You have {trial_plan.trial_days if trial_plan else 14} days to explore.', 'success')
+        flash('Welcome to FarmIt! Your organization account has been created.', 'success')
         
         # Log the user in
         login_user(user)
